@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AppError } from '@/application/erros'
 import { combinarDataHora } from '@/domain/datas'
-import { haConflito, validarIntervalo } from '@/domain/reserva'
+import { duracoesPossiveis, haConflito, validarIntervalo } from '@/domain/reserva'
 import { deNovaReserva, paraQuadra, paraReserva } from '@/infrastructure/http/contratos'
 import { criarMockGateways } from '@/infrastructure/mock/mockGateways'
 
@@ -68,5 +68,32 @@ describe('contratos HTTP', () => {
     expect(r.status).toBe('Cancelada')
     expect(r.valorFinal).toBe(50)
     expect(deNovaReserva({ clienteId: 1, quadraId: 1, tipoCliente: 'Aluno', inicio: as(10), fim: as(11) }).tipoCliente).toBe(2)
+  })
+})
+
+describe('domínio: durações possíveis', () => {
+  // Grade igual à da API: janelas de 60 min começando a cada 30 min, das 07:00 às 12:00.
+  const h = (hora: number, min = 0) => new Date(2030, 0, 1, hora, min)
+  const grade = (ocupadoAte: Date) =>
+    Array.from({ length: 9 }, (_, i) => {
+      const inicio = h(7, i * 30)
+      const fim = new Date(inicio.getTime() + 60 * 60_000)
+      return { inicio, fim, disponivel: inicio >= ocupadoAte }
+    })
+
+  it('oferece todas as durações logo após uma reserva (reserva 07:00–09:00, pedido 09:00)', () => {
+    // A janela 08:30–09:30 vem ocupada, mas isso não pode bloquear o pedido das 09:00.
+    const horarios = grade(h(9))
+    expect(horarios.find((x) => +x.inicio === +h(8, 30))?.disponivel).toBe(false)
+    expect(duracoesPossiveis(horarios, h(9))).toEqual([60, 90, 120])
+  })
+
+  it('não oferece duração que invade horário ocupado', () => {
+    const horarios = grade(h(7)).map((x) =>
+      +x.inicio === +h(10) || +x.inicio === +h(9, 30) || +x.inicio === +h(10, 30)
+        ? { ...x, disponivel: false }
+        : x,
+    ) // ocupado 10:00–11:00
+    expect(duracoesPossiveis(horarios, h(9))).toEqual([60])
   })
 })

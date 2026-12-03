@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { useSessaoCliente } from '@/application/sessaoCliente'
 import { useReservaPublica } from '@/application/useReservaPublica'
 import { paraDataIso } from '@/domain/datas'
 import type { Quadra } from '@/domain/quadra'
@@ -12,8 +14,6 @@ import {
   formatarDuracao,
   formatarHora,
   formatarMoeda,
-  mascaraCpf,
-  mascaraTelefone,
   ROTULO_STATUS,
 } from '../../formatadores'
 
@@ -30,7 +30,8 @@ const data = ref(paraDataIso(dias[0]))
 
 const selecao = ref<{ quadra: Quadra; inicio: Date } | null>(null)
 const duracao = ref(60)
-const form = reactive({ nome: '', cpf: '', telefone: '', email: '' })
+const { cliente } = useSessaoCliente()
+const router = useRouter()
 const confirmada = ref<{ reserva: Reserva; quadra: Quadra } | null>(null)
 const painel = ref<HTMLElement | null>(null)
 
@@ -53,8 +54,9 @@ async function selecionar(quadra: Quadra, inicio: Date) {
 
 async function confirmar() {
   if (!selecao.value) return
+  if (!cliente.value) return
   const { quadra, inicio } = selecao.value
-  const reserva = await reservar({ ...form }, quadra.id, inicio, duracao.value)
+  const reserva = await reservar(cliente.value.id, quadra.id, inicio, duracao.value)
   if (!reserva) return
   confirmada.value = { reserva, quadra }
   selecao.value = null
@@ -74,7 +76,7 @@ watch(
 <template>
   <section class="chamada">
     <h1>Reserve sua quadra</h1>
-    <p>Escolha o dia, toque em um horário livre e informe seus dados. Leva menos de um minuto.</p>
+    <p>Escolha o dia, toque em um horário livre e confirme. Leva menos de um minuto.</p>
   </section>
 
   <div class="dias" role="tablist" aria-label="Dia da reserva">
@@ -127,7 +129,7 @@ watch(
         <p class="nota">Guarde o código da reserva. O clube entrará em contato pelo telefone informado.</p>
       </div>
 
-      <form v-else-if="selecao" class="cartao" @submit.prevent="confirmar">
+      <div v-else-if="selecao" class="cartao">
         <h2>Sua reserva</h2>
         <p class="resumo">
           <strong>{{ selecao.quadra.nome }}</strong><br />
@@ -140,48 +142,32 @@ watch(
             <option v-for="m in duracoes" :key="m" :value="m">{{ formatarDuracao(m) }}</option>
           </select>
         </label>
-        <label>Nome completo <input v-model="form.nome" autocomplete="name" required /></label>
-        <label>
-          CPF
-          <input
-            :value="form.cpf"
-            inputmode="numeric"
-            placeholder="000.000.000-00"
-            required
-            @input="form.cpf = mascaraCpf(($event.target as HTMLInputElement).value)"
-          />
-        </label>
-        <label>
-          Telefone / WhatsApp
-          <input
-            :value="form.telefone"
-            inputmode="tel"
-            autocomplete="tel"
-            placeholder="(51) 99999-0000"
-            required
-            @input="form.telefone = mascaraTelefone(($event.target as HTMLInputElement).value)"
-          />
-        </label>
-        <label>
-          E-mail (opcional)
-          <input v-model="form.email" type="email" autocomplete="email" />
-        </label>
+        <form v-if="cliente" class="form-reserva" @submit.prevent="confirmar">
+          <p class="nota">Reservando como <strong>{{ cliente.nome }}</strong>.</p>
+          <AlertaErro :mensagem="erro" />
+          <div class="acoes">
+            <button type="button" class="secundario" @click="selecao = null">Voltar</button>
+            <button :disabled="carregando || !duracoes.length">Confirmar reserva</button>
+          </div>
+        </form>
 
-        <AlertaErro :mensagem="erro" />
-
-        <div class="acoes">
-          <button type="button" class="secundario" @click="selecao = null">Voltar</button>
-          <button :disabled="carregando || !duracoes.length">Confirmar reserva</button>
-        </div>
-        <p class="nota">Usamos seus dados apenas para identificar a reserva e entrar em contato.</p>
-      </form>
+        <template v-else>
+          <p class="nota">Para reservar, entre ou cadastre-se com seu CPF.</p>
+          <div class="acoes">
+            <button type="button" class="secundario" @click="selecao = null">Voltar</button>
+            <button type="button" @click="router.push({ path: '/cliente/entrar', query: { voltar: '/' } })">
+              Entrar para reservar
+            </button>
+          </div>
+        </template>
+      </div>
 
       <div v-else class="cartao dica">
         <h2>Como funciona</h2>
         <ol>
           <li>Escolha o dia acima.</li>
           <li>Toque em um horário livre de uma quadra.</li>
-          <li>Informe nome, CPF e telefone e confirme.</li>
+          <li>Escolha a duração e confirme (é preciso entrar com seu CPF).</li>
         </ol>
         <AlertaErro :mensagem="erro" />
       </div>

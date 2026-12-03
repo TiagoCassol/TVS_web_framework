@@ -17,6 +17,7 @@ export function criarRouter(sessao: Sessao) {
         component: () => import('../layouts/LayoutPublico.vue'),
         children: [{ path: '', component: () => import('../views/publico/AgendaView.vue') }],
       },
+      { path: '/cliente/entrar', component: () => import('../views/publico/LoginClienteView.vue') },
       { path: '/entrar', component: () => import('../views/LoginView.vue') },
       // Área do gestor: exige login.
       {
