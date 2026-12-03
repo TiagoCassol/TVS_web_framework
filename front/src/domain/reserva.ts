@@ -60,10 +60,21 @@ export const DURACOES_MINUTOS = [60, 90, 120]
 export function duracoesPossiveis(horarios: HorarioDisponivel[], inicio: Date): number[] {
   const fimDaGrade = horarios.at(-1)?.fim
   if (!fimDaGrade) return []
+  const livres = horarios.filter((h) => h.disponivel)
   return DURACOES_MINUTOS.filter((minutos) => {
-    const pedido = { inicio, fim: new Date(inicio.getTime() + minutos * 60_000) }
-    if (pedido.fim > fimDaGrade) return false
-    return horarios.every((h) => h.disponivel || !haConflito(h, pedido))
+    const fim = new Date(inicio.getTime() + minutos * 60_000)
+    if (fim > fimDaGrade) return false
+    // Cada horário da grade é uma janela (ex.: 08:30–09:30) que se sobrepõe às vizinhas.
+    // Uma janela ocupada não quer dizer que ela toda está ocupada, então não dá para
+    // usá-la para recusar o pedido. Em vez disso, o pedido precisa estar inteiro
+    // coberto por janelas livres.
+    let coberto = inicio
+    while (coberto < fim) {
+      const janela = livres.find((h) => h.inicio <= coberto && h.fim > coberto)
+      if (!janela) return false
+      coberto = janela.fim
+    }
+    return true
   })
 }
 

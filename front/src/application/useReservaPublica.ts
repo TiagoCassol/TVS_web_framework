@@ -1,5 +1,4 @@
 import { ref } from 'vue'
-import { normalizarNovoCliente, validarNovoCliente, type NovoCliente } from '@/domain/cliente'
 import { somarMinutos } from '@/domain/datas'
 import type { Quadra } from '@/domain/quadra'
 import { validarIntervalo, type HorarioDisponivel, type Reserva } from '@/domain/reserva'
@@ -13,7 +12,7 @@ export interface AgendaQuadra {
 
 /**
  * Caso de uso da área pública: o próprio cliente consulta a agenda e reserva.
- * Ele não escolhe um cliente de uma lista; informa os seus dados mínimos.
+ * É preciso ter feito login com o CPF para reservar.
  */
 export function useReservaPublica() {
   const gateways = useGateways()
@@ -38,36 +37,22 @@ export function useReservaPublica() {
     agenda.value = resultado ?? []
   }
 
-  /** Reaproveita o cadastro pelo CPF; se não existir, cadastra. Depois cria a reserva. */
+  /** Cria a reserva para o cliente que fez login. */
   async function reservar(
-    dadosCliente: NovoCliente,
+    clienteId: number,
     quadraId: number,
     inicio: Date,
     duracaoMinutos: number,
   ): Promise<Reserva | undefined> {
-    const errosCliente = validarNovoCliente(dadosCliente)
-    if (errosCliente.length) {
-      erro.value = errosCliente.join(' ')
-      return undefined
-    }
     const intervalo = { inicio, fim: somarMinutos(inicio, duracaoMinutos) }
     const invalido = validarIntervalo(intervalo)
     if (invalido) {
       erro.value = invalido
       return undefined
     }
-
-    const dados = normalizarNovoCliente(dadosCliente)
-    return executar(async () => {
-      const cliente =
-        (await gateways.clientes.buscarPorCpf(dados.cpf)) ?? (await gateways.clientes.criar(dados))
-      return gateways.reservas.criar({
-        clienteId: cliente.id,
-        quadraId,
-        tipoCliente: 'Padrao',
-        ...intervalo,
-      })
-    })
+    return executar(() =>
+      gateways.reservas.criar({ clienteId, quadraId, tipoCliente: 'Padrao', ...intervalo }),
+    )
   }
 
   return { agenda, carregando, erro, carregarAgenda, reservar }
