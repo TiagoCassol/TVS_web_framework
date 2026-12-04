@@ -27,14 +27,17 @@ public sealed class CalculadoraPreco
 
     public (decimal ValorBruto, decimal Desconto, decimal ValorFinal) Calcular(
         TimeSpan duracao,
-        TipoCliente tipoCliente)
+        TipoCliente tipoCliente,
+        decimal precoPorHora)
     {
+        if (precoPorHora <= 0)
+            throw new ValidacaoException("O valor por hora da quadra deve ser maior que zero.");
         var minutos = (decimal)duracao.TotalMinutes;
         if (minutos <= 0)
             throw new ValidacaoException("A duração da reserva deve ser maior que zero.");
 
         var valorBruto = decimal.Round(
-            _config.PrecoPorHora * minutos / 60m,
+            precoPorHora * minutos / 60m,
             2,
             MidpointRounding.AwayFromZero);
         var percentualDesconto = tipoCliente switch

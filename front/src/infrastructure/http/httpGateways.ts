@@ -33,6 +33,11 @@ export function criarHttpGateways(http: HttpClient): Gateways {
     quadras: {
       listar: async () => (await http.get<QuadraDto[]>('/api/quadras')).map(paraQuadra),
       criar: async (dados) => paraQuadra(await http.post<QuadraDto>('/api/quadras', dados)),
+      atualizar: async (id, dados) =>
+        paraQuadra(await http.put<QuadraDto>(`/api/quadras/${id}`, dados)),
+      async desativar(id) {
+        await http.delete(`/api/quadras/${id}`)
+      },
     },
 
     clientes: {
@@ -42,6 +47,11 @@ export function criarHttpGateways(http: HttpClient): Gateways {
         return lista.length ? paraCliente(lista[0]) : null
       },
       criar: async (dados) => paraCliente(await http.post<ClienteDto>('/api/clientes', dados)),
+      atualizar: async (id, dados) =>
+        paraCliente(await http.put<ClienteDto>(`/api/clientes/${id}`, dados)),
+      async desativar(id) {
+        await http.delete(`/api/clientes/${id}`)
+      },
     },
 
     reservas: {

@@ -16,9 +16,9 @@ public sealed record AtualizarClienteRequest(
     string? Email,
     bool? Ativo);
 
-public sealed record CriarQuadraRequest(string Nome);
+public sealed record CriarQuadraRequest(string Nome, decimal? PrecoPorHora = null);
 
-public sealed record AtualizarQuadraRequest(string? Nome, bool? Ativa);
+public sealed record AtualizarQuadraRequest(string? Nome, bool? Ativa, decimal? PrecoPorHora = null);
 
 public sealed record CriarReservaRequest(
     int ClienteId,

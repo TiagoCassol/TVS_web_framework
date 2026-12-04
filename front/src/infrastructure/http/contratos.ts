@@ -21,6 +21,7 @@ export interface QuadraDto {
   /** O backend atual ainda usa `Name` na entidade Quadra. */
   name?: string
   ativa?: boolean
+  precoPorHora?: number
 }
 
 export interface ClienteDto {
@@ -84,7 +85,12 @@ const CODIGO_TIPO_CLIENTE: Record<TipoCliente, number> = {
 }
 
 export function paraQuadra(dto: QuadraDto): Quadra {
-  return { id: dto.id, nome: dto.nome ?? dto.name ?? '', ativa: dto.ativa ?? true }
+  return {
+    id: dto.id,
+    nome: dto.nome ?? dto.name ?? '',
+    ativa: dto.ativa ?? true,
+    precoPorHora: dto.precoPorHora ?? 0,
+  }
 }
 
 export function paraCliente(dto: ClienteDto): Cliente {

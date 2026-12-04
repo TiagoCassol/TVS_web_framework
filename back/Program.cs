@@ -128,7 +128,7 @@ api.MapPost("/quadras", async (
     ServicoReservas servico,
     CancellationToken cancellationToken) =>
 {
-    var quadra = await servico.RegistrarQuadraAsync(request.Nome, cancellationToken);
+    var quadra = await servico.RegistrarQuadraAsync(request.Nome, request.PrecoPorHora, cancellationToken);
     return Results.Created($"/api/quadras/{quadra.Id}", quadra);
 });
 
@@ -147,6 +147,7 @@ api.MapPut("/quadras/{id:int}", async (
         id,
         request.Nome,
         request.Ativa,
+        request.PrecoPorHora,
         cancellationToken)));
 
 api.MapDelete("/quadras/{id:int}", async (

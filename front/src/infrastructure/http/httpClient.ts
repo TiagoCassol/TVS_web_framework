@@ -42,6 +42,7 @@ export function criarHttpClient(baseUrl: string) {
     get: <T>(caminho: string) => request<T>('GET', caminho),
     post: <T>(caminho: string, corpo?: unknown) => request<T>('POST', caminho, corpo ?? {}),
     put: <T>(caminho: string, corpo: unknown) => request<T>('PUT', caminho, corpo),
+    delete: <T = void>(caminho: string) => request<T>('DELETE', caminho),
   }
 }
 

@@ -139,12 +139,16 @@ public sealed class ServicoReservas(
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken);
     }
 
-    public async Task<QuadraDto> RegistrarQuadraAsync(string nome, CancellationToken cancellationToken)
+    public async Task<QuadraDto> RegistrarQuadraAsync(
+        string nome,
+        decimal? precoPorHora,
+        CancellationToken cancellationToken)
     {
         Quadra quadra;
         try
         {
-            quadra = Quadra.Criar(nome);
+            // Sem valor informado, usa o preço padrão da configuração.
+            quadra = Quadra.Criar(nome, precoPorHora ?? calculadora.Configuracao.PrecoPorHora);
         }
         catch (ArgumentException exception)
         {
@@ -174,6 +178,7 @@ public sealed class ServicoReservas(
         int id,
         string? nome,
         bool? ativa,
+        decimal? precoPorHora,
         CancellationToken cancellationToken)
     {
         ValidarId(id, "quadraId");
@@ -184,7 +189,7 @@ public sealed class ServicoReservas(
 
         try
         {
-            quadra.Atualizar(nome, ativa.Value);
+            quadra.Atualizar(nome, ativa.Value, precoPorHora);
         }
         catch (ArgumentException exception)
         {
@@ -219,7 +224,7 @@ public sealed class ServicoReservas(
             inicio,
             fim,
             cancellationToken);
-        var valores = calculadora.Calcular(dados.Fim - dados.Inicio, tipoCliente);
+        var valores = calculadora.Calcular(dados.Fim - dados.Inicio, tipoCliente, dados.PrecoPorHora);
         var criadaEm = timeProvider.GetUtcNow();
         var reserva = Reserva.Criar(
             clienteId,
@@ -264,7 +269,7 @@ public sealed class ServicoReservas(
             fim.Value,
             cancellationToken,
             id);
-        var valores = calculadora.Calcular(dados.Fim - dados.Inicio, tipoCliente.Value);
+        var valores = calculadora.Calcular(dados.Fim - dados.Inicio, tipoCliente.Value, dados.PrecoPorHora);
         try
         {
             reserva.Atualizar(
@@ -330,7 +335,7 @@ public sealed class ServicoReservas(
                 r.Status == StatusReserva.Confirmada &&
                 slotInicio < r.Fim &&
                 slotFim > r.Inicio);
-            var valores = calculadora.Calcular(duracao, tipoCliente);
+            var valores = calculadora.Calcular(duracao, tipoCliente, quadra.PrecoPorHora);
             resultados.Add(new HorarioDisponivelDto(
                 slotInicio,
                 slotFim,
@@ -426,7 +431,7 @@ public sealed class ServicoReservas(
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken);
     }
 
-    private async Task<(DateTimeOffset Inicio, DateTimeOffset Fim)> ValidarDadosReservaAsync(
+    private async Task<(DateTimeOffset Inicio, DateTimeOffset Fim, decimal PrecoPorHora)> ValidarDadosReservaAsync(
         int clienteId,
         int quadraId,
         TipoCliente tipoCliente,
@@ -471,7 +476,7 @@ public sealed class ServicoReservas(
             throw new ConflitoException("A quadra já possui uma reserva neste intervalo.");
         }
 
-        return (inicioLocal, fimLocal);
+        return (inicioLocal, fimLocal, quadra.PrecoPorHora);
     }
 
     private static void ValidarId(int id, string campo)
@@ -550,7 +555,7 @@ public sealed class ServicoReservas(
             cliente.Ativo);
 
     private static QuadraDto ToDto(Quadra quadra) =>
-        new(quadra.Id, quadra.Nome, quadra.Ativa);
+        new(quadra.Id, quadra.Nome, quadra.Ativa, quadra.PrecoPorHora);
 
     private static ReservaDto ToDto(Reserva reserva) =>
         new(
