@@ -40,7 +40,7 @@ public sealed record ClienteDto
     }
 }
 
-public sealed record QuadraDto(int Id, string Nome, bool Ativa);
+public sealed record QuadraDto(int Id, string Nome, bool Ativa, decimal PrecoPorHora);
 
 public sealed record UsuarioDto(int Id, string Nome, string Email, string Perfil);
 

@@ -1,5 +1,5 @@
-import type { Cliente, NovoCliente } from '@/domain/cliente'
-import type { NovaQuadra, Quadra } from '@/domain/quadra'
+import type { AtualizacaoCliente, Cliente, NovoCliente } from '@/domain/cliente'
+import type { AtualizacaoQuadra, NovaQuadra, Quadra } from '@/domain/quadra'
 import type { HorarioDisponivel, NovaReserva, Reserva } from '@/domain/reserva'
 import type { Credenciais, Usuario } from '@/domain/usuario'
 
@@ -12,6 +12,9 @@ import type { Credenciais, Usuario } from '@/domain/usuario'
 export interface QuadraGateway {
   listar(): Promise<Quadra[]>
   criar(dados: NovaQuadra): Promise<Quadra>
+  atualizar(id: number, dados: AtualizacaoQuadra): Promise<Quadra>
+  /** Desativa sem apagar o histórico de reservas. */
+  desativar(id: number): Promise<void>
 }
 
 export interface ClienteGateway {
@@ -19,6 +22,9 @@ export interface ClienteGateway {
   /** CPF somente com dígitos. Retorna null se não houver cadastro. */
   buscarPorCpf(cpf: string): Promise<Cliente | null>
   criar(dados: NovoCliente): Promise<Cliente>
+  atualizar(id: number, dados: AtualizacaoCliente): Promise<Cliente>
+  /** Desativa sem apagar o histórico de reservas. */
+  desativar(id: number): Promise<void>
 }
 
 export interface FiltroReservas {

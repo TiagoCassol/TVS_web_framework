@@ -101,7 +101,12 @@ watch(
 
       <article v-for="item in agenda" :key="item.quadra.id" class="cartao">
         <header class="cartao-titulo">
-          <h2>{{ item.quadra.nome }}</h2>
+          <h2>
+            {{ item.quadra.nome }}
+            <small v-if="item.quadra.precoPorHora" class="preco-hora">
+              {{ formatarMoeda(item.quadra.precoPorHora) }}/h
+            </small>
+          </h2>
           <span class="contador">{{ livres(item.quadra.id) }} livres</span>
         </header>
         <GradeHorarios

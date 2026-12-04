@@ -58,3 +58,7 @@ export function normalizarNovoCliente(dados: NovoCliente): NovoCliente {
     email: dados.email?.trim() || undefined,
   }
 }
+
+export interface AtualizacaoCliente extends NovoCliente {
+  ativo: boolean
+}

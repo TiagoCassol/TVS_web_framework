@@ -31,9 +31,9 @@ export interface OpcoesMock {
 
 export function criarMockGateways({ latencia = 250 }: OpcoesMock = {}): Gateways {
   const quadras: Quadra[] = [
-    { id: 1, nome: 'Quadra 1', ativa: true },
-    { id: 2, nome: 'Quadra 2', ativa: true },
-    { id: 3, nome: 'Quadra 3 (coberta)', ativa: true },
+    { id: 1, nome: 'Quadra 1', ativa: true, precoPorHora: 100 },
+    { id: 2, nome: 'Quadra 2', ativa: true, precoPorHora: 100 },
+    { id: 3, nome: 'Quadra 3 (coberta)', ativa: true, precoPorHora: 140 },
   ]
   const clientes: Cliente[] = [
     // CPFs fictícios, válidos só pelos dígitos verificadores.
@@ -51,10 +51,22 @@ export function criarMockGateways({ latencia = 250 }: OpcoesMock = {}): Gateways
 
     quadras: {
       listar: () => esperar(quadras),
-      async criar({ nome }) {
-        const quadra: Quadra = { id: ++proximoId, nome: nome.trim(), ativa: true }
+      async criar({ nome, precoPorHora }) {
+        const quadra: Quadra = { id: ++proximoId, nome: nome.trim(), ativa: true, precoPorHora }
         quadras.push(quadra)
         return esperar(quadra)
+      },
+      async atualizar(id, dados) {
+        const quadra = quadras.find((q) => q.id === id)
+        if (!quadra) throw new AppError('nao_encontrado', `Quadra ${id} não encontrada.`)
+        Object.assign(quadra, { ...dados, nome: dados.nome.trim() })
+        return esperar({ ...quadra })
+      },
+      async desativar(id) {
+        const quadra = quadras.find((q) => q.id === id)
+        if (!quadra) throw new AppError('nao_encontrado', `Quadra ${id} não encontrada.`)
+        quadra.ativa = false
+        return esperar(undefined)
       },
     },
 
@@ -70,6 +82,23 @@ export function criarMockGateways({ latencia = 250 }: OpcoesMock = {}): Gateways
         const cliente: Cliente = { id: ++proximoId, ativo: true, ...dados, email }
         clientes.push(cliente)
         return esperar(cliente)
+      },
+      async atualizar(id, dados) {
+        const cliente = clientes.find((c) => c.id === id)
+        if (!cliente) throw new AppError('nao_encontrado', `Cliente ${id} não encontrado.`)
+        if (clientes.some((c) => c.id !== id && c.cpf === dados.cpf))
+          throw new AppError('conflito', 'Já existe um cliente com este CPF.')
+        const email = dados.email ?? ''
+        if (email && clientes.some((c) => c.id !== id && c.email.toLowerCase() === email.toLowerCase()))
+          throw new AppError('conflito', 'Já existe um cliente com este e-mail.')
+        Object.assign(cliente, { ...dados, email })
+        return esperar({ ...cliente })
+      },
+      async desativar(id) {
+        const cliente = clientes.find((c) => c.id === id)
+        if (!cliente) throw new AppError('nao_encontrado', `Cliente ${id} não encontrado.`)
+        cliente.ativo = false
+        return esperar(undefined)
       },
     },
 
@@ -113,7 +142,8 @@ export function criarMockGateways({ latencia = 250 }: OpcoesMock = {}): Gateways
         if (conflito) throw new AppError('conflito', 'Horário indisponível para esta quadra.')
 
         const horas = (dados.fim.getTime() - dados.inicio.getTime()) / 3_600_000
-        const valorBruto = horas * PRECO_HORA
+        const precoHora = quadras.find((q) => q.id === dados.quadraId)?.precoPorHora ?? PRECO_HORA
+        const valorBruto = horas * precoHora
         const desconto = valorBruto * DESCONTO[dados.tipoCliente]
 
         const reserva: Reserva = {

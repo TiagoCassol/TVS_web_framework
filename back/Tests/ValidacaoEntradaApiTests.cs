@@ -286,6 +286,47 @@ public sealed class ValidacaoEntradaApiTests(ApiFactory factory) : IClassFixture
     }
 
     [Fact]
+    public async Task PrecoDaReservaUsaOValorPorHoraDaQuadra()
+    {
+        // Sem valor informado, a quadra usa o preço padrão da configuração (R$ 100/h).
+        var padrao = await CriarQuadraAsync();
+        var consultaPadrao = await _cliente.GetFromJsonAsync<JsonElement>($"/api/quadras/{padrao.Id}");
+        Assert.Equal(100m, consultaPadrao.GetProperty("precoPorHora").GetDecimal());
+
+        var cadastro = await _cliente.PostAsJsonAsync(
+            "/api/quadras",
+            new { nome = $"Quadra {Guid.NewGuid():N}", precoPorHora = 150m });
+        Assert.Equal(HttpStatusCode.Created, cadastro.StatusCode);
+        using var criada = JsonDocument.Parse(await cadastro.Content.ReadAsStringAsync());
+        var quadraId = criada.RootElement.GetProperty("id").GetInt32();
+        var nome = criada.RootElement.GetProperty("nome").GetString();
+        Assert.Equal(150m, criada.RootElement.GetProperty("precoPorHora").GetDecimal());
+
+        var cliente = await CriarClienteAsync("Cliente Preco");
+        var data = DateOnly.FromDateTime(DateTime.Today.AddDays(40));
+        var reserva = await _cliente.PostAsJsonAsync("/api/reservas", new
+        {
+            clienteId = cliente.Id,
+            quadraId,
+            tipoCliente = 0,
+            inicio = Horario(data, new TimeOnly(10, 0)),
+            fim = Horario(data, new TimeOnly(11, 30))
+        });
+        Assert.Equal(HttpStatusCode.Created, reserva.StatusCode);
+        using (var documento = JsonDocument.Parse(await reserva.Content.ReadAsStringAsync()))
+            Assert.Equal(225m, documento.RootElement.GetProperty("valorFinal").GetDecimal());
+
+        // Atualizar sem precoPorHora mantém o valor; valor inválido é recusado.
+        var semPreco = await _cliente.PutAsJsonAsync($"/api/quadras/{quadraId}", new { nome, ativa = true });
+        using (var documento = JsonDocument.Parse(await semPreco.Content.ReadAsStringAsync()))
+            Assert.Equal(150m, documento.RootElement.GetProperty("precoPorHora").GetDecimal());
+        var invalido = await _cliente.PutAsJsonAsync(
+            $"/api/quadras/{quadraId}",
+            new { nome, ativa = true, precoPorHora = 0 });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, invalido.StatusCode);
+    }
+
+    [Fact]
     public async Task ReservaPodeSerConsultadaReagendadaEExcluidaSemApagarHistorico()
     {
         var quadra = await CriarQuadraAsync();

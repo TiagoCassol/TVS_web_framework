@@ -41,6 +41,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.HasKey(x => x.Id);
             entity.Property(x => x.Nome).HasColumnName("Name").HasMaxLength(120).IsRequired();
             entity.Property(x => x.Ativa).IsRequired();
+            entity.Property(x => x.PrecoPorHora).HasPrecision(10, 2).IsRequired();
         });
 
         modelBuilder.Entity<Reserva>(entity =>

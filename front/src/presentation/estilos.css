@@ -206,3 +206,13 @@ button.sair { color: var(--texto); padding: 0.3rem 0.75rem; }
   input, select { min-width: 0; width: 100%; }
   label { flex: 1 1 100%; }
 }
+
+/* CRUD da gestão */
+.form-titulo { margin: 0 0 0.25rem; font-size: 1rem; color: var(--texto); }
+label.check { flex-direction: row; align-items: center; gap: 0.4rem; color: var(--texto); padding-bottom: 0.5rem; }
+label.check input { width: auto; }
+.col-acoes { text-align: right; white-space: nowrap; }
+.col-acoes .link + .link { margin-left: 0.75rem; }
+.tabela tr.inativo td { color: var(--suave); }
+.busca { max-width: 360px; margin-bottom: 0.75rem; }
+.preco-hora { font-weight: 400; color: var(--suave); font-size: 0.8rem; margin-left: 0.35rem; }

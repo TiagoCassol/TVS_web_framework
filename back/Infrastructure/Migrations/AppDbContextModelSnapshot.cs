@@ -77,6 +77,10 @@ namespace BeachAula4.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("Name");
 
+                    b.Property<decimal>("PrecoPorHora")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.ToTable("Quadras", (string)null);
